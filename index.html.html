@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Yurag Quvvati</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { background: #181818; color: #fff; font-family: 'SF Pro Display', Arial, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    .app-container { background: #232323; padding: 36px 30px 30px 30px; border-radius: 30px; box-shadow: 0 12px 40px rgba(0,0,0,0.28); width: 320px; min-width: 280px; max-width: 95vw; }
+    h1 { font-size: 1.45rem; text-align: center; margin-bottom: 18px; font-weight: 700; letter-spacing: 1px; color: #ff9500; }
+    label { display: block; margin-bottom: 7px; font-size: 0.99rem; color: #a9a9a9; margin-top: 13px; }
+    input, select { width: 100%; padding: 10px 13px; font-size: 1.04rem; border: none; border-radius: 12px; background: #363636; color: #fff; margin-bottom: 7px; outline: none; box-sizing: border-box; transition: background 0.3s; }
+    input:focus, select:focus { background: #444; }
+    .result-block { background: #1c1c1e; border-radius: 18px; padding: 18px 15px; margin-top: 18px; text-align: center; font-size: 1.25rem; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-height: 44px; }
+    .currency-symbol { color: #ff9500; font-weight: 700; }
+    .period-info { font-size: 0.92rem; color: #b5b5b5; margin-top: 9px; }
+    .info { font-size: 0.9rem; text-align: center; color: #888; margin-top: 17px; }
+    .footer { text-align: right; font-size: 0.75rem; color: #555; margin-top: 12px; font-family: monospace; }
+    .controls { text-align: center; margin-top: 10px; }
+    .lang-switch { float: right; margin-top: -22px; }
+    .lang-switch select { padding: 4px 8px; font-size: 0.95rem; background: #232323; color: #ff9500; border-radius: 7px; border: none; margin-left: 4px; margin-bottom: 0; }
+    .progress-bar { background: #444; border-radius: 10px; overflow: hidden; margin-top: 12px; height: 14px; width: 100%; }
+    .progress-inner { background: #ff9500; height: 100%; width: 0; transition: width 0.2s linear; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="lang-switch">
+      <select id="language">
+        <option value="ru">Русский</option>
+        <option value="uz">O'zbekcha</option>
+        <option value="en">English (US)</option>
+      </select>
+    </div>
+    <h1><a href="https://hppts" style="color:#ff9500;text-decoration:none;">Yurag Quvvati</a></h1>
+    <label for="salary" id="salaryLabel">Зарплата</label>
+    <input type="number" id="salary" placeholder="Введите сумму..." min="0" step="any">
+    <label for="currency" id="currencyLabel">Валюта</label>
+    <select id="currency">
+      <option value="USD">USD ($)</option>
+      <option value="UZS">UZS (сум)</option>
+    </select>
+    <label for="period" id="periodLabel">Срок</label>
+    <select id="period">
+      <option value="1d">1 день</option>
+      <option value="1w">1 неделя</option>
+      <option value="2w">2 недели</option>
+      <option value="3w">3 недели</option>
+      <option value="4w">4 недели</option>
+      <option value="1m">1 месяц</option>
+      <option value="1y">1 год</option>
+    </select>
+    <div class="controls">
+      <button id="startBtn">Старт</button>
+      <button id="stopBtn" disabled>Стоп</button>
+    </div>
+    <div class="result-block" id="result">
+      <span class="currency-symbol">$</span>0.0000<br>
+      <span class="period-info" id="periodInfo">за 1 секунду</span>
+    </div>
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-inner" id="progressInner"></div>
+    </div>
+    <div class="info" id="infoText">
+      Введите сумму, выберите валюту и срок<br>
+      Сколько вы зарабатываете каждую секунду!
+    </div>
+    <div class="footer" id="footerText">
+      Yurag Quvvati &copy; 2025 | <span id="userCount">0</span> users
+    </div>
+  </div>
+  <script>
+    // Локализация
+    const langPack = {
+      ru: {
+        title: 'Yurag Quvvati',
+        salaryLabel: 'Зарплата',
+        salaryPlaceholder: 'Введите сумму...',
+        currencyLabel: 'Валюта',
+        periodLabel: 'Срок',
+        periods: {
+          '1d': '1 день',
+          '1w': '1 неделя',
+          '2w': '2 недели',
+          '3w': '3 недели',
+          '4w': '4 недели',
+          '1m': '1 месяц',
+          '1y': '1 год'
+        },
+        start: 'Старт',
+        stop: 'Стоп',
+        info: 'Введите сумму, выберите валюту и срок<br>Сколько вы зарабатываете каждую секунду!',
+        footer: 'Yurag Quvvati &copy; 2025',
+        perSecond: 'за 1 секунду',
+        earned: 'Заработано',
+        dollarSymbol: '$',
+        sumSymbol: 'сум',
+        sec: 'сек'
+      },
+      uz: {
+        title: 'Yurag Quvvati',
+        salaryLabel: 'Maosh',
+        salaryPlaceholder: 'Summani kiriting...',
+        currencyLabel: 'Valyuta',
+        periodLabel: 'Davr',
+        periods: {
+          '1d': '1 kun',
+          '1w': '1 hafta',
+          '2w': '2 hafta',
+          '3w': '3 hafta',
+          '4w': '4 hafta',
+          '1m': '1 oy',
+          '1y': '1 yil'
+        },
+        start: 'Boshlash',
+        stop: 'To\'xtatish',
+        info: 'Summani kiriting, valyutani va davrni tanlang.<br>Har soniyada qancha ishlab topayotganingizni ko\'ring!',
+        footer: 'Yurag Quvvati &copy; 2025',
+        perSecond: '1 soniyaga',
+        earned: 'Ishlab topildi',
+        dollarSymbol: '$',
+        sumSymbol: 'so\'m',
+        sec: 'soniya'
+      },
+      en: {
+        title: 'Yurag Quvvati',
+        salaryLabel: 'Salary',
+        salaryPlaceholder: 'Enter amount...',
+        currencyLabel: 'Currency',
+        periodLabel: 'Period',
+        periods: {
+          '1d': '1 day',
+          '1w': '1 week',
+          '2w': '2 weeks',
+          '3w': '3 weeks',
+          '4w': '4 weeks',
+          '1m': '1 month',
+          '1y': '1 year'
+        },
+        start: 'Start',
+        stop: 'Stop',
+        info: 'Enter amount, select currency and period.<br>See how much you earn every second!',
+        footer: 'Yurag Quvvati &copy; 2025',
+        perSecond: 'per second',
+        earned: 'Earned',
+        dollarSymbol: '$',
+        sumSymbol: 'sum',
+        sec: 'sec'
+      }
+    };
+
+    const salaryInput = document.getElementById('salary');
+    const currencySelect = document.getElementById('currency');
+    const periodSelect = document.getElementById('period');
+    const resultBlock = document.getElementById('result');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const languageSelect = document.getElementById('language');
+    const salaryLabel = document.getElementById('salaryLabel');
+    const currencyLabel = document.getElementById('currencyLabel');
+    const periodLabel = document.getElementById('periodLabel');
+    const infoText = document.getElementById('infoText');
+    const footerText = document.getElementById('footerText');
+    const periodInfo = document.getElementById('periodInfo');
+    const progressInner = document.getElementById('progressInner');
+    const userCount = document.getElementById('userCount');
+
+    let timer = null;
+    let secondsTotal = 86400;
+    let secondsElapsed = 0;
+    let perSecond = 0;
+    let lang = 'ru';
+    let currencySymbol = '$';
+    let salaryVal = 0;
+    let startTime = null;
+
+    // Сохраняем состояние пользователя в localStorage, чтобы после перезапуска и возвращения данные остались
+    function saveState() {
+      const state = {
+        salary: salaryInput.value,
+        currency: currencySelect.value,
+        period: periodSelect.value,
+        lang: lang,
+        startTime: startTime ? startTime.getTime() : null
+      };
+      localStorage.setItem('yurag_quvvati_state', JSON.stringify(state));
+    }
+
+    function loadState() {
+      const state = JSON.parse(localStorage.getItem('yurag_quvvati_state') || '{}');
+      if (state.salary) salaryInput.value = state.salary;
+      if (state.currency) currencySelect.value = state.currency;
+      if (state.period) periodSelect.value = state.period;
+      if (state.lang) {
+        lang = state.lang;
+        languageSelect.value = lang;
+      }
+      if (state.startTime) {
+        startTime = new Date(state.startTime);
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        salaryInput.disabled = true;
+        currencySelect.disabled = true;
+        periodSelect.disabled = true;
+        if (timer) clearInterval(timer);
+        timer = setInterval(updateEarned, 1000);
+        updateEarned();
+      }
+      updateLanguage();
+      updateResult();
+    }
+
+    function getDaysInMonth() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    }
+    function getDaysInYear() {
+      const now = new Date();
+      const year = now.getFullYear();
+      return ((year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0)) ? 366 : 365;
+    }
+    function formatCurrency(val, currency) {
+      if (currency === 'USD') {
+        return langPack[lang].dollarSymbol + parseFloat(val).toLocaleString('en-US', {minimumFractionDigits: 4, maximumFractionDigits: 4});
+      } else if (lang === 'uz') {
+        return parseFloat(val).toLocaleString('uz-UZ', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + langPack[lang].sumSymbol;
+      } else {
+        return parseFloat(val).toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + langPack[lang].sumSymbol;
+      }
+    }
+    function updateResult() {
+      salaryVal = parseFloat(salaryInput.value) || 0;
+      const currency = currencySelect.value;
+      let periodValue = periodSelect.value;
+      let days = 1;
+      switch (periodValue) {
+        case '1d': days = 1; break;
+        case '1w': days = 7; break;
+        case '2w': days = 14; break;
+        case '3w': days = 21; break;
+        case '4w': days = 28; break;
+        case '1m': days = getDaysInMonth(); break;
+        case '1y': days = getDaysInYear(); break;
+        default: days = 1;
+      }
+      secondsTotal = days * 24 * 60 * 60;
+      perSecond = salaryVal / secondsTotal;
+      currencySymbol = currency === 'USD' ? langPack[lang].dollarSymbol : '';
+      periodInfo.textContent = langPack[lang].perSecond;
+      resultBlock.innerHTML =
+        `<span class="currency-symbol">${currencySymbol}</span>${formatCurrency(perSecond, currency)}<br>
+        <span class="period-info">${langPack[lang].perSecond}</span>`;
+      progressInner.style.width = "0";
+      saveState();
+    }
+    function updateLanguage() {
+      lang = languageSelect.value;
+      salaryLabel.textContent = langPack[lang].salaryLabel;
+      salaryInput.placeholder = langPack[lang].salaryPlaceholder;
+      currencyLabel.textContent = langPack[lang].currencyLabel;
+      periodLabel.textContent = langPack[lang].periodLabel;
+      startBtn.textContent = langPack[lang].start;
+      stopBtn.textContent = langPack[lang].stop;
+      infoText.innerHTML = langPack[lang].info;
+      footerText.innerHTML = `Yurag Quvvati &copy; 2025 | <span id="userCount">${userCount.textContent}</span> users`;
+
+      Array.from(periodSelect.options).forEach(opt => {
+        opt.textContent = langPack[lang].periods[opt.value];
+      });
+      updateResult();
+      saveState();
+    }
+    function updateEarned() {
+      if (!startTime) return;
+      const now = new Date();
+      const elapsed = Math.floor((now.getTime() - startTime.getTime())/1000);
+      let earned = perSecond * elapsed;
+      let currency = currencySelect.value;
+      let symbol = currency === 'USD' ? langPack[lang].dollarSymbol : '';
+      let earnedStr = formatCurrency(earned, currency);
+      let progress = Math.min(elapsed / secondsTotal, 1);
+      progressInner.style.width = (progress * 100) + "%";
+      resultBlock.innerHTML =
+        `<span class="currency-symbol">${symbol}</span>${earnedStr}<br>
+        <span class="period-info">${langPack[lang].earned}: ${earnedStr} (${elapsed} ${langPack[lang].sec})</span>`;
+      saveState();
+    }
+    function startTimer() {
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      salaryInput.disabled = true;
+      currencySelect.disabled = true;
+      periodSelect.disabled = true;
+      startTime = new Date();
+      if (timer) clearInterval(timer);
+      timer = setInterval(updateEarned, 1000);
+      updateEarned();
+      saveState();
+    }
+    function stopTimer() {
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      salaryInput.disabled = false;
+      currencySelect.disabled = false;
+      periodSelect.disabled = false;
+      startTime = null;
+      if (timer) clearInterval(timer);
+      updateResult();
+      saveState();
+    }
+    salaryInput.addEventListener('input', updateResult);
+    currencySelect.addEventListener('change', updateResult);
+    periodSelect.addEventListener('change', updateResult);
+    languageSelect.addEventListener('change', updateLanguage);
+    startBtn.addEventListener('click', startTimer);
+    stopBtn.addEventListener('click', stopTimer);
+
+    window.onload = () => {
+      loadState();
+    };
+  </script>
+</body>
+</html>
